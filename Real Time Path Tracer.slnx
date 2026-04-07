@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Real Time Path Tracer/Real Time Path Tracer.vcxproj" Id="83eeeae2-7c38-47a6-9a5e-635ee236f1c0" />
+</Solution>
