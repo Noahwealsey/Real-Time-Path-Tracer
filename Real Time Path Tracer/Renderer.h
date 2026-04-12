@@ -9,6 +9,7 @@
 #include <string>
 #include <thread>
 
+
 struct Vec3 {
     double x, y, z;
     Vec3(double x = 0, double y = 0, double z = 0) : x(x), y(y), z(z) {}
@@ -74,7 +75,6 @@ public:
 		camera = cam;
 		camera.buildBasis(camForward, camRight, camUp);
     }
-
     void step() {
 
         Vec3   fwd, rgt, upv;

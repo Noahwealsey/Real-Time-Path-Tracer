@@ -1,9 +1,8 @@
 #include "Real Time Path Tracer/Renderer.h"
 #include <imgui.h>
 #include <imgui-SFML.h>
-#include <thread>
 #include <atomic>
-#include <mutex>
+#include <chrono>
 
 int main()
 {
@@ -33,18 +32,21 @@ int main()
     
     renderer.setCamera(camera);
 
+	std::vector<double> frameTimes;
+    std::vector<double> samplesPerSecond;
     
     std::atomic<bool> running{ true };
     std::atomic<bool> paused{ false };
 
     std::thread worker([&]() {
         while (running) {
-            if (!paused)
-                renderer.step();
+            if (!paused) {
+				renderer.step();
+            }
             else
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
-        });
+    });
 
     sf::Clock deltaClock;
 
@@ -132,6 +134,18 @@ int main()
 
     
         ImGui::SFML::Update(window, deltaClock.restart());
+        auto start = std::chrono::high_resolution_clock::now();
+        auto end = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double, std::milli> elapsed = end - start;
+        double sps = WIDTH * HEIGHT / elapsed.count() / 1000.0;
+        frameTimes.push_back(elapsed.count());
+        samplesPerSecond.push_back(sps);
+        const int MAX_LOG_SIZE = 200;
+        static std::vector<float> perf(MAX_LOG_SIZE, 0.0f);
+		static int index= 0;
+		perf[index] = static_cast<float>(elapsed.count()); 
+        index = (index + 1) % MAX_LOG_SIZE;
+        
         ImGui::Begin("Path Tracer Controls");
         ImGui::Text("Samples: %d", renderer.getSamples());
         ImGui::Text("FPS:     %.1f", ImGui::GetIO().Framerate);
@@ -139,7 +153,7 @@ int main()
         ImGui::Text("Right-drag: look  |  Scroll: zoom");
         ImGui::Text("WASD: fly  |  Q/E: up/down");
         ImGui::Separator();
-
+        ImGui::PlotLines("Frame Time (ms)", perf.data(), perf.size());
         if (ImGui::Button(paused ? "Resume" : "Pause"))
             paused = !paused;
 
@@ -164,6 +178,14 @@ int main()
         ImGui::SFML::Render(window);
         window.display();
     }
+    std::ofstream log("performance.csv");
+
+    log << "frame,ms,samples_per_sec\n";
+
+    for (size_t i = 0; i < frameTimes.size(); i++) {
+        log << i << "," << frameTimes[i] << "," << samplesPerSecond[i] << "\n";
+    }
+
 
     running = false;
     worker.join();
